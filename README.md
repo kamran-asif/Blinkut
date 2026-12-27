@@ -164,6 +164,75 @@ Tracks confirmed `StockConfirmed` sales events within a rolling window `window_m
 
 ## Data Design & State Machines
 
+### Data Model (ER Diagram)
+
+```mermaid
+erDiagram
+    STORE ||--o{ STOCK_RECORD : holds
+    STOCK_RECORD ||--o{ RESERVATION : reserves
+    RESERVATION ||--o| ORDER : creates
+    ORDER ||--o{ BROKER_EVENT : emits
+    STOCK_RECORD ||--o{ BROKER_EVENT : emits
+    BROKER_EVENT ||--o{ DLQ_ENTRY : dead_letters
+
+    STORE {
+        string id PK
+        string name
+        float lat
+        float lng
+        string city
+    }
+    STOCK_RECORD {
+        string store_id PK
+        string product_id PK
+        string name
+        int price_cents
+        int available
+        int reserved
+        int sold
+    }
+    RESERVATION {
+        string reservation_id PK
+        string store_id FK
+        string requested_store_id
+        bool fulfilled_from_fallback
+        float distance_km
+        string product_id FK
+        int qty
+        string user_id
+        string status
+        int expires_at
+    }
+    ORDER {
+        string id PK
+        string reservation_id FK
+        string payment_id
+        string store_id
+        string product_id
+        int qty
+        int amount_cents
+        string status
+    }
+    BROKER_EVENT {
+        string event_id PK
+        string topic
+        string key
+        int seq
+        int partition
+        string type
+        string correlation_id
+    }
+    DLQ_ENTRY {
+        string dlq_id PK
+        string event_id FK
+        string group
+        int attempts
+        string reason
+        string error
+        string status
+    }
+```
+
 ### Core Entities
 
 ```text
@@ -359,6 +428,31 @@ Copy [`.env.example`](.env.example) to `.env` if you want to override ports, sec
 
 ### AI Usage Log
 - Built and iterated with AI pair-programming assistance for scaffolding the 6-service architecture, writing integration/chaos/load tests, generating Kubernetes/Helm manifests, documenting HLD/LLD/API/event contracts, and wiring the Blinkut storefront UI, payment modal, and RAG AI Ops graph. All code, tests, and chaos recovery runs were executed and verified locally.
+
+---
+
+## Design Trade-offs
+
+| Decision | Chosen Approach | Alternative Considered | Trade-off |
+|---|---|---|---|
+| **Inventory Consistency** | Single atomic writer + TTL reservations | Optimistic DB locking across replicas | Guarantees **0 oversell** with zero lock contention locally; requires sharding by `store_id` on PostgreSQL/Redis at 10× scale. |
+| **Event Delivery** | Durable stream broker + transactional outbox + idempotent consumers | Direct synchronous HTTP calls | Eliminates dual writes and survives consumer crashes (G1); adds slight eventual-consistency lag (ms–seconds) on reads. |
+| **Zero-Dependency Runtime** | Pure Node.js 20+ with pluggable Redis/Kafka/ES/LangGraph adapters | Hard dependency on Kafka + ES + Postgres at boot | Instant zero-config startup and free-tier cloud deploys; swap via `docker-compose.scale.yml` for horizontal scale. |
+| **DLQ Recovery** | Automatic visibility-timeout reclaim + retry cap + patchable replay CLI | Drop failed events or infinite retry | Prevents poison pills from blocking partitions while keeping manual recovery safe and auditable. |
+| **Nearest-Store Fallback** | Haversine distance ranking across dark stores | Reject request when local store hits `0` | Maximizes order fulfilment during festival spikes; may slightly increase delivery ETA when falling back to a neighboring store. |
+
+---
+
+## Required Endpoints Kept Exact
+
+| Contract | Endpoint / Format | Status |
+|---|---|---|
+| Store Catalog | `GET /api/stores/:storeId/products` | Exact |
+| Eval Setup | `POST /api/eval/setup` (`ENABLE_EVAL_HOOKS=true`) | Exact |
+| Reserve Cart | `POST /api/cart/reserve` (`409` sold out, `429 Retry-After`) | Exact |
+| Checkout | `POST /api/checkout` (`Idempotency-Key`) | Exact |
+| Payment Webhook | `POST /api/payments/webhook` (`X-Signature: t=<unix>,v1=<hex HMAC-SHA256>`, secret `whsec_aiopen_r2_test`) | Exact |
+| Order Status | `GET /api/orders/:id` (`CONFIRMED` once paid) | Exact |
 
 ---
 
