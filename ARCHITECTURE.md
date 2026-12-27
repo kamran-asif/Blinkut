@@ -30,6 +30,73 @@ flowchart LR
 | **Durable Broker & DLQ** | `3004` | Persisted append-only topic log (`blinkut.events`), deterministic partitioning by key, consumer groups, visibility timeouts, automatic lease reclaim, retry caps, and DLQ with replay API/CLI. |
 | **Notification Worker** | `3005` | Idempotent event consumer with persisted `processedIds`, chaos delay injection (G1), and poison-pill failure simulation (G2). |
 
+## Data Model (ER Diagram)
+
+```mermaid
+erDiagram
+    STORE ||--o{ STOCK_RECORD : holds
+    STOCK_RECORD ||--o{ RESERVATION : reserves
+    RESERVATION ||--o| ORDER : creates
+    ORDER ||--o{ BROKER_EVENT : emits
+    STOCK_RECORD ||--o{ BROKER_EVENT : emits
+    BROKER_EVENT ||--o{ DLQ_ENTRY : dead_letters
+
+    STORE {
+        string id PK
+        string name
+        float lat
+        float lng
+        string city
+    }
+    STOCK_RECORD {
+        string store_id PK
+        string product_id PK
+        int available
+        int reserved
+        int sold
+    }
+    RESERVATION {
+        string reservation_id PK
+        string store_id FK
+        string requested_store_id
+        bool fulfilled_from_fallback
+        string product_id FK
+        int qty
+        string status
+        int expires_at
+    }
+    ORDER {
+        string id PK
+        string reservation_id FK
+        string payment_id
+        int amount_cents
+        string status
+    }
+    BROKER_EVENT {
+        string event_id PK
+        string topic
+        string type
+        int seq
+        int partition
+    }
+    DLQ_ENTRY {
+        string dlq_id PK
+        string event_id FK
+        string group
+        int attempts
+        string status
+    }
+```
+
+## Key Trade-offs
+
+| Decision | Chosen | Alternative | Trade-off |
+|---|---|---|---|
+| **Consistency** | Strong single-writer inventory + eventual CQRS reads | Global 2PC across services | Zero oversell and fast cached reads; needs store-level sharding at 10× write load. |
+| **Event Backbone** | Zero-dep durable broker + optional Kafka adapter | Required Kafka/ZK cluster for local dev | Fast, deterministic G1/G2 demos; swap to Kafka/Redpanda via `docker-compose.scale.yml` for multi-node scale. |
+| **Cache & Rate Limits** | In-process TTL + optional Redis adapter | Redis required at boot | Works everywhere including free-tier containers; use Redis for shared limits across replicas. |
+| **DLQ Policy** | Retry cap + visibility reclaim + payload-patch replay | Infinite retry or drop | Isolates poison pills safely while keeping operators in control of recovery. |
+
 ## Walkthrough Deep-Dive
 
 ### 1. Consistency Model
