@@ -1,0 +1,33 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "blinkut.fullname" . }}-config
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "blinkut.labels" . | nindent 4 }}
+data:
+  NODE_ENV: "production"
+  DATA_DIR: "/data"
+  ENABLE_EVAL_HOOKS: {{ .Values.env.ENABLE_EVAL_HOOKS | quote }}
+  RATE_LIMIT_MAX_PER_SEC: {{ .Values.env.RATE_LIMIT_MAX_PER_SEC | quote }}
+  WAITING_ROOM_MAX_IN_FLIGHT: {{ .Values.env.WAITING_ROOM_MAX_IN_FLIGHT | quote }}
+  CATALOG_CACHE_TTL_MS: {{ .Values.env.CATALOG_CACHE_TTL_MS | quote }}
+  RESERVATION_TTL_MS: {{ .Values.env.RESERVATION_TTL_MS | quote }}
+  BROKER_VISIBILITY_TIMEOUT_MS: {{ .Values.env.BROKER_VISIBILITY_TIMEOUT_MS | quote }}
+  BROKER_MAX_RETRIES: {{ .Values.env.BROKER_MAX_RETRIES | quote }}
+  BROKER_RECLAIM_INTERVAL_MS: {{ .Values.env.BROKER_RECLAIM_INTERVAL_MS | quote }}
+  RESTOCK_WINDOW_MINUTES: {{ .Values.env.RESTOCK_WINDOW_MINUTES | quote }}
+  RESTOCK_LEAD_TIME_MINUTES: {{ .Values.env.RESTOCK_LEAD_TIME_MINUTES | quote }}
+  RESTOCK_SAFETY_BUFFER: {{ .Values.env.RESTOCK_SAFETY_BUFFER | quote }}
+  RESTOCK_TARGET_COVERAGE_MINUTES: {{ .Values.env.RESTOCK_TARGET_COVERAGE_MINUTES | quote }}
+  GATEWAY_PORT: {{ .Values.services.gateway.port | quote }}
+  CATALOG_PORT: {{ .Values.services.catalog.port | quote }}
+  INVENTORY_PORT: {{ .Values.services.inventory.port | quote }}
+  CHECKOUT_PORT: {{ .Values.services.checkout.port | quote }}
+  BROKER_PORT: {{ .Values.broker.port | quote }}
+  NOTIFICATION_PORT: {{ .Values.services.notification.port | quote }}
+  CATALOG_URL: "http://catalog:{{ .Values.services.catalog.port }}"
+  INVENTORY_URL: "http://inventory:{{ .Values.services.inventory.port }}"
+  CHECKOUT_URL: "http://checkout:{{ .Values.services.checkout.port }}"
+  BROKER_URL: "http://broker:{{ .Values.broker.port }}"
+  NOTIFICATION_URL: "http://notification:{{ .Values.services.notification.port }}"

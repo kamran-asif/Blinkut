@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: blinkut-flash-sale
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: ENABLE_EVAL_HOOKS
+        value: "true"
+      - key: PAYMENT_WEBHOOK_SECRET
+        value: whsec_aiopen_r2_test
+      - key: DATA_DIR
+        value: /data
+      - key: NODE_ENV
+        value: production

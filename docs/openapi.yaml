@@ -1,0 +1,86 @@
+openapi: 3.0.3
+info:
+  title: Blinkut Flash Sale API
+  version: 1.0.0
+  description: Zero-oversell inventory, checkout saga, DLQ replay, nearest-store fulfilment, and restock suggestions.
+servers:
+  - url: http://127.0.0.1:3000
+paths:
+  /api/eval/setup:
+    post:
+      summary: Seed stock and issue test user tokens (env flag ENABLE_EVAL_HOOKS)
+      responses:
+        '200': { description: Seeded stock and issued user tokens }
+  /api/stores/{storeId}/products:
+    get:
+      summary: List products and availability from CQRS read model
+      parameters:
+        - { name: storeId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Store catalog with cache status }
+  /api/stores/nearest:
+    get:
+      summary: Bonus - Find nearest dark stores that have stock for a product
+      parameters:
+        - { name: product_id, in: query, required: true, schema: { type: string } }
+        - { name: lat, in: query, schema: { type: number } }
+        - { name: lng, in: query, schema: { type: number } }
+        - { name: qty, in: query, schema: { type: integer, default: 1 } }
+      responses:
+        '200': { description: Stores ranked by Haversine distance }
+  /api/cart/reserve:
+    post:
+      summary: Reserve inventory with TTL (supports auto_fallback_nearest)
+      responses:
+        '201': { description: Reservation created }
+        '409': { description: Sold out }
+        '429': { description: Load shedding active (Retry-After header) }
+  /api/checkout:
+    post:
+      summary: Start checkout saga (requires Idempotency-Key header)
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+      responses:
+        '201': { description: Order created (PENDING_PAYMENT) }
+        '200': { description: Idempotent replay of existing order }
+  /api/payments/webhook:
+    post:
+      summary: Signed payment webhook (X-Signature HMAC-SHA256)
+      parameters:
+        - { name: X-Signature, in: header, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Order confirmed or compensated }
+        '401': { description: Invalid signature }
+  /api/orders/{id}:
+    get:
+      summary: Fetch order status
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Order record }
+  /api/analytics/restock-suggestions:
+    get:
+      summary: Bonus - Restock suggestions computed from rolling sales velocity
+      parameters:
+        - { name: store_id, in: query, schema: { type: string } }
+        - { name: window_minutes, in: query, schema: { type: integer, default: 60 } }
+        - { name: lead_time_minutes, in: query, schema: { type: integer, default: 30 } }
+      responses:
+        '200': { description: Prioritized restock recommendations }
+  /api/dlq:
+    get:
+      summary: G2 - List Dead-Letter Queue messages
+      responses:
+        '200': { description: DLQ entries }
+  /api/dlq/replay:
+    post:
+      summary: G2 - Replay DLQ messages back to consumer group
+      responses:
+        '200': { description: Replay summary }
+  /api/dlq/{dlqId}:
+    delete:
+      summary: G2 - Purge a DLQ entry
+      parameters:
+        - { name: dlqId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Deleted }

@@ -1,0 +1,102 @@
+{{- $root := . -}}
+{{- $defs := dict
+  "gateway" (dict "script" "src/gateway/server.js" "cfg" .Values.services.gateway "persistent" false)
+  "catalog" (dict "script" "src/catalog/server.js" "cfg" .Values.services.catalog "persistent" false)
+  "inventory" (dict "script" "src/inventory/server.js" "cfg" .Values.services.inventory "persistent" true)
+  "checkout" (dict "script" "src/checkout/server.js" "cfg" .Values.services.checkout "persistent" false)
+  "notification" (dict "script" "src/notification/worker.js" "cfg" .Values.services.notification "persistent" false)
+-}}
+{{- range $name, $def := $defs }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  namespace: {{ $root.Values.namespace }}
+  labels:
+    app: {{ $name }}
+    {{- include "blinkut.labels" $root | nindent 4 }}
+spec:
+  replicas: {{ $def.cfg.replicas }}
+  selector:
+    matchLabels:
+      app: {{ $name }}
+  template:
+    metadata:
+      labels:
+        app: {{ $name }}
+        {{- include "blinkut.labels" $root | nindent 8 }}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: "/metrics"
+        prometheus.io/port: "{{ $def.cfg.port }}"
+    spec:
+      containers:
+        - name: {{ $name }}
+          image: "{{ $root.Values.image.repository }}:{{ $root.Values.image.tag }}"
+          imagePullPolicy: {{ $root.Values.image.pullPolicy }}
+          command: ["node", "{{ $def.script }}"]
+          ports:
+            - containerPort: {{ $def.cfg.port }}
+              name: http
+          envFrom:
+            - configMapRef:
+                name: {{ include "blinkut.fullname" $root }}-config
+            - secretRef:
+                name: {{ include "blinkut.fullname" $root }}-secrets
+          {{- if $def.persistent }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          {{- end }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          resources:
+            {{- toYaml $def.cfg.resources | nindent 12 }}
+      {{- if $def.persistent }}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ $name }}-data
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  namespace: {{ $root.Values.namespace }}
+  labels:
+    app: {{ $name }}
+    {{- include "blinkut.labels" $root | nindent 4 }}
+spec:
+  type: {{ if eq $name "gateway" }}LoadBalancer{{ else }}ClusterIP{{ end }}
+  selector:
+    app: {{ $name }}
+  ports:
+    - name: http
+      port: {{ $def.cfg.port }}
+      targetPort: http
+{{- if $def.persistent }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $name }}-data
+  namespace: {{ $root.Values.namespace }}
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: {{ $def.cfg.storageSize }}
+{{- end }}
+{{- end }}

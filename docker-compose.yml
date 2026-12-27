@@ -1,0 +1,77 @@
+services:
+  broker:
+    build: .
+    command: ["node", "src/broker/server.js"]
+    environment:
+      BROKER_PORT: "3004"
+      DATA_DIR: /data
+      BROKER_VISIBILITY_TIMEOUT_MS: "2000"
+      BROKER_MAX_RETRIES: "3"
+    ports: ["3004:3004"]
+    volumes: ["broker-data:/data"]
+
+  inventory:
+    build: .
+    command: ["node", "src/inventory/server.js"]
+    depends_on: [broker]
+    environment:
+      INVENTORY_PORT: "3002"
+      BROKER_URL: http://broker:3004
+      DATA_DIR: /data
+    ports: ["3002:3002"]
+    volumes: ["inventory-data:/data"]
+
+  catalog:
+    build: .
+    command: ["node", "src/catalog/server.js"]
+    depends_on: [broker, inventory]
+    environment:
+      CATALOG_PORT: "3001"
+      BROKER_URL: http://broker:3004
+      INVENTORY_URL: http://inventory:3002
+    ports: ["3001:3001"]
+
+  checkout:
+    build: .
+    command: ["node", "src/checkout/server.js"]
+    depends_on: [broker, inventory]
+    environment:
+      CHECKOUT_PORT: "3003"
+      BROKER_URL: http://broker:3004
+      INVENTORY_URL: http://inventory:3002
+      CHECKOUT_URL: http://checkout:3003
+      PAYMENT_WEBHOOK_SECRET: whsec_aiopen_r2_test
+      DATA_DIR: /data
+    ports: ["3003:3003"]
+    volumes: ["checkout-data:/data"]
+
+  notification:
+    build: .
+    command: ["node", "src/notification/worker.js"]
+    depends_on: [broker]
+    environment:
+      NOTIFICATION_PORT: "3005"
+      BROKER_URL: http://broker:3004
+      DATA_DIR: /data
+    ports: ["3005:3005"]
+    volumes: ["notification-data:/data"]
+
+  gateway:
+    build: .
+    command: ["node", "src/gateway/server.js"]
+    depends_on: [catalog, inventory, checkout, broker, notification]
+    environment:
+      GATEWAY_PORT: "3000"
+      ENABLE_EVAL_HOOKS: "true"
+      CATALOG_URL: http://catalog:3001
+      INVENTORY_URL: http://inventory:3002
+      CHECKOUT_URL: http://checkout:3003
+      BROKER_URL: http://broker:3004
+      NOTIFICATION_URL: http://notification:3005
+    ports: ["3000:3000"]
+
+volumes:
+  broker-data:
+  inventory-data:
+  checkout-data:
+  notification-data:

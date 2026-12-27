@@ -1,0 +1,13 @@
+apiVersion: v2
+name: blinkut
+description: Helm chart for Blinkut Flash Sale zero-oversell inventory platform (Gateway, Catalog CQRS, Inventory, Checkout Saga, Durable Broker with DLQ, Notification Worker)
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - blinkut
+  - flash-sale
+  - inventory
+  - microservices
+  - saga
+  - dlq

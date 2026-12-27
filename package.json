@@ -1,0 +1,23 @@
+{
+  "name": "blinkut-flash-sale",
+  "version": "1.0.0",
+  "description": "Blinkut Flash Sale: zero-oversell inventory platform with durable stream broker, DLQ replay, chaos testing, nearest-store fulfilment, sales-velocity restock suggestions, and Kubernetes/Helm manifests",
+  "type": "commonjs",
+  "private": true,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node scripts/start-all.js",
+    "test": "node --test tests/integration.test.js",
+    "chaos": "node tools/chaos-test.js",
+    "loadtest": "node tools/load-test.js",
+    "dlq": "node tools/dlq-replay.js",
+    "broker": "node src/broker/server.js",
+    "inventory": "node src/inventory/server.js",
+    "checkout": "node src/checkout/server.js",
+    "catalog": "node src/catalog/server.js",
+    "notification": "node src/notification/worker.js",
+    "gateway": "node src/gateway/server.js"
+  }
+}

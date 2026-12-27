@@ -1,0 +1,14 @@
+{{- $root := . -}}
+{{- range $name := list "gateway" "catalog" "checkout" "notification" }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $name }}-pdb
+  namespace: {{ $root.Values.namespace }}
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: {{ $name }}
+{{- end }}

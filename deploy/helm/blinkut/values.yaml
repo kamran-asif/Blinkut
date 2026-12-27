@@ -1,0 +1,123 @@
+namespace: blinkut
+
+image:
+  repository: ghcr.io/blinkut/flash-sale
+  tag: "1.0.0"
+  pullPolicy: IfNotPresent
+
+env:
+  ENABLE_EVAL_HOOKS: "true"
+  RATE_LIMIT_MAX_PER_SEC: "500"
+  WAITING_ROOM_MAX_IN_FLIGHT: "200"
+  CATALOG_CACHE_TTL_MS: "5000"
+  RESERVATION_TTL_MS: "60000"
+  BROKER_VISIBILITY_TIMEOUT_MS: "2000"
+  BROKER_MAX_RETRIES: "3"
+  BROKER_RECLAIM_INTERVAL_MS: "250"
+  RESTOCK_WINDOW_MINUTES: "60"
+  RESTOCK_LEAD_TIME_MINUTES: "30"
+  RESTOCK_SAFETY_BUFFER: "1.5"
+  RESTOCK_TARGET_COVERAGE_MINUTES: "180"
+
+secrets:
+  PAYMENT_WEBHOOK_SECRET: whsec_aiopen_r2_test
+  AUTH_SECRET: change-me-in-production
+  INTERNAL_SERVICE_TOKEN: change-me-in-production
+
+broker:
+  replicas: 1
+  port: 3004
+  storageSize: 5Gi
+  storageClassName: ""
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+services:
+  gateway:
+    replicas: 2
+    port: 3000
+    hpa:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 10
+      targetCPUUtilizationPercentage: 70
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+  catalog:
+    replicas: 2
+    port: 3001
+    hpa:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 8
+      targetCPUUtilizationPercentage: 70
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+  inventory:
+    replicas: 1
+    port: 3002
+    storageSize: 5Gi
+    resources:
+      requests:
+        cpu: 200m
+        memory: 256Mi
+      limits:
+        cpu: 1000m
+        memory: 1Gi
+  checkout:
+    replicas: 2
+    port: 3003
+    hpa:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 8
+      targetCPUUtilizationPercentage: 70
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+  notification:
+    replicas: 2
+    port: 3005
+    hpa:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 6
+      targetCPUUtilizationPercentage: 75
+    resources:
+      requests:
+        cpu: 50m
+        memory: 96Mi
+      limits:
+        cpu: 300m
+        memory: 256Mi
+
+ingress:
+  enabled: true
+  className: nginx
+  host: blinkut.local
+  tls: []
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "30"
+    nginx.ingress.kubernetes.io/limit-rps: "1000"
+
+networkPolicy:
+  enabled: true

@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blinkut Flash Sale — Live Ops Dashboard</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #121826;
+      --panel-2: #192235;
+      --border: #243047;
+      --text: #e6ecf5;
+      --muted: #8ea0bd;
+      --accent: #facc15;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --info: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 24px;
+      background: #0e1420;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      background: var(--accent);
+      color: #0b0f17;
+      font-weight: 800;
+      padding: 6px 10px;
+      border-radius: 8px;
+      letter-spacing: -0.5px;
+    }
+    h1 { margin: 0; font-size: 18px; }
+    .sub { color: var(--muted); font-size: 12px; }
+    .health-bar { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .dot.ok { background: var(--ok); box-shadow: 0 0 8px rgba(34,197,94,0.6); }
+    .dot.err { background: var(--err); }
+    main { max-width: 1280px; margin: 0 auto; padding: 20px; display: grid; gap: 16px; }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+    }
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .kpi .label { font-size: 12px; color: var(--muted); }
+    .kpi .val { font-size: 26px; font-weight: 700; margin-top: 4px; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .card h2 { margin: 0; font-size: 15px; }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--panel-2);
+      color: var(--info);
+      border: 1px solid var(--border);
+    }
+    .badge.CRITICAL { color: #fecaca; background: rgba(239,68,68,0.2); border-color: rgba(239,68,68,0.5); }
+    .badge.HIGH { color: #fde68a; background: rgba(245,158,11,0.2); border-color: rgba(245,158,11,0.5); }
+    .badge.MEDIUM { color: #bae6fd; background: rgba(56,189,248,0.2); border-color: rgba(56,189,248,0.4); }
+    .badge.HEALTHY { color: #bbf7d0; background: rgba(34,197,94,0.18); border-color: rgba(34,197,94,0.4); }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+    input, select {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    button {
+      background: var(--accent);
+      color: #0b0f17;
+      border: none;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(1.06); }
+    button.sec {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    button.danger {
+      background: rgba(239,68,68,0.18);
+      color: #fecaca;
+      border: 1px solid rgba(239,68,68,0.45);
+    }
+    button.sm { padding: 4px 8px; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; }
+    pre {
+      background: #090d14;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 12px;
+      overflow-x: auto;
+      max-height: 200px;
+      margin: 8px 0 0;
+      color: #cbd5e1;
+    }
+    .muted { color: var(--muted); font-size: 12px; }
+    .checkbox { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">⚡ BLINKUT</div>
+      <div>
+        <h1>Flash Sale — Live Ops Dashboard</h1>
+        <div class="sub">Zero-oversell inventory · Saga checkout · Durable broker · G1 Chaos · G2 DLQ Replay · Nearest-Store &amp; Restock Velocity</div>
+      </div>
+    </div>
+    <div class="health-bar" id="healthBar"></div>
+  </header>
+
+  <main>
+    <section class="kpis">
+      <div class="kpi"><div class="label">Events Published</div><div class="val" id="kpiEvents">—</div></div>
+      <div class="kpi"><div class="label">DLQ Pending (G2)</div><div class="val" id="kpiDlq">—</div></div>
+      <div class="kpi"><div class="label">Reclaimed Leases (G1)</div><div class="val" id="kpiReclaimed">—</div></div>
+      <div class="kpi"><div class="label">DLQ Replayed</div><div class="val" id="kpiReplayed">—</div></div>
+      <div class="kpi"><div class="label">Notifications Delivered</div><div class="val" id="kpiNotifs">—</div></div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <h2>Reserve &amp; Checkout (Nearest-Store Fallback)</h2>
+          <span class="badge">BONUS 1</span>
+        </div>
+        <div class="row">
+          <select id="reserveStore">
+            <option value="store-indiranagar">store-indiranagar (0 stock demo)</option>
+            <option value="store-koramangala">store-koramangala</option>
+            <option value="store-whitefield">store-whitefield</option>
+            <option value="store-hsr">store-hsr</option>
+            <option value="store-1">store-1</option>
+          </select>
+          <input id="reserveProduct" value="prod-iphone" placeholder="product_id" style="width:130px" />
+          <input id="reserveQty" type="number" min="1" value="1" style="width:68px" />
+        </div>
+        <div class="row">
+          <label class="checkbox"><input type="checkbox" id="autoFallback" checked /> Auto fallback to nearest in-stock store</label>
+          <button onclick="reserveAndCheckout()">Reserve &amp; Checkout</button>
+          <button class="sec" onclick="seedDemo()">Seed Demo Stock</button>
+        </div>
+        <pre id="reserveOut">Click "Reserve &amp; Checkout" to test atomic reservation, nearest-store fallback, and signed webhook confirmation.</pre>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Dead-Letter Queue &amp; Replay Tool</h2>
+          <span class="badge">G2</span>
+        </div>
+        <div class="row">
+          <button class="danger" onclick="injectPoison()">Inject Poison Event</button>
+          <button class="sec" onclick="replayAllDlq()">Replay All Pending</button>
+          <button class="sec" onclick="refresh()">Refresh</button>
+        </div>
+        <table>
+          <thead><tr><th>DLQ ID</th><th>Event</th><th>Error</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="dlqTable"><tr><td colspan="5" class="muted">No DLQ messages</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Restock Suggestions from Sales Velocity</h2>
+        <span class="badge">BONUS 2</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Store</th><th>Product</th><th>Avail</th><th>Sold (win)</th>
+            <th>Velocity/hr</th><th>Stockout ETA</th><th>Reorder Pt</th><th>Suggested Qty</th><th>Urgency</th>
+          </tr>
+        </thead>
+        <tbody id="restockTable"><tr><td colspan="9" class="muted">Loading...</td></tr></tbody>
+      </table>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <h2>Live Load Test Evidence</h2>
+          <span class="badge">M6</span>
+        </div>
+        <div class="row">
+          <label class="muted">Stock <input id="ltStock" type="number" value="20" style="width:68px" /></label>
+          <label class="muted">Requests <input id="ltReqs" type="number" value="100" style="width:74px" /></label>
+          <label class="muted">Concurrency <input id="ltConc" type="number" value="25" style="width:68px" /></label>
+          <button onclick="runLoadTestUI()">Run Load Test</button>
+        </div>
+        <pre id="ltOut">Click "Run Load Test" to hammer one product at one store and verify oversell_count === 0, RPS, and p95 latency.</pre>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>AI Ops Copilot (Logs &amp; Metrics)</h2>
+          <span class="badge">M7</span>
+        </div>
+        <div class="row">
+          <input id="aiQuestion" value="why did checkout errors spike?" style="flex:1;min-width:200px" />
+          <button onclick="askAiOps()">Ask</button>
+        </div>
+        <div class="row">
+          <button class="sec sm" onclick="quickAsk('why did checkout errors spike?')">Checkout spikes</button>
+          <button class="sec sm" onclick="quickAsk('what is in the DLQ?')">DLQ status</button>
+          <button class="sec sm" onclick="quickAsk('which store needs restock?')">Restock urgency</button>
+        </div>
+        <pre id="aiOut">Ask a question grounded in live Prometheus metrics, broker stats, DLQ, and restock velocity.</pre>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <h2>Nearest Dark Stores Lookup</h2>
+          <span class="badge">GEO</span>
+        </div>
+        <div class="row">
+          <input id="geoProduct" value="prod-iphone" style="width:130px" />
+          <input id="geoLat" value="12.9784" style="width:95px" />
+          <input id="geoLng" value="77.6408" style="width:95px" />
+          <button class="sec" onclick="lookupNearest()">Find Nearest</button>
+        </div>
+        <table>
+          <thead><tr><th>Store</th><th>Available</th><th>Distance (km)</th></tr></thead>
+          <tbody id="nearestTable"><tr><td colspan="3" class="muted">Click Find Nearest</td></tr></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Recent Delivered Notifications</h2>
+          <span class="badge">CONSUMER</span>
+        </div>
+        <table>
+          <thead><tr><th>Event ID</th><th>Type</th><th>Order</th><th>Consumer</th><th>Attempt</th></tr></thead>
+          <tbody id="notifTable"><tr><td colspan="5" class="muted">No notifications yet</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    async function api(url, opts = {}) {
+      const r = await fetch(url, {
+        ...opts,
+        headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+      });
+      const text = await r.text();
+      let data = text;
+      try { data = text ? JSON.parse(text) : null; } catch {}
+      return { status: r.status, data };
+    }
+
+    async function seedDemo() {
+      await api('/api/eval/setup', { method: 'POST', body: JSON.stringify({ store_id: 'store-indiranagar', product_id: 'prod-iphone', stock: 0, users: 1 }) });
+      await api('/api/eval/setup', { method: 'POST', body: JSON.stringify({ store_id: 'store-koramangala', product_id: 'prod-iphone', stock: 10, users: 0 }) });
+      await api('/api/eval/setup', { method: 'POST', body: JSON.stringify({ store_id: 'store-whitefield', product_id: 'prod-iphone', stock: 25, users: 0 }) });
+      document.getElementById('reserveOut').textContent = 'Seeded: indiranagar=0, koramangala=10, whitefield=25 for prod-iphone.';
+      setTimeout(refresh, 300);
+    }
+
+    async function reserveAndCheckout() {
+      const out = document.getElementById('reserveOut');
+      const store_id = document.getElementById('reserveStore').value;
+      const product_id = document.getElementById('reserveProduct').value.trim();
+      const qty = Number(document.getElementById('reserveQty').value || 1);
+      const auto_fallback_nearest = document.getElementById('autoFallback').checked;
+      out.textContent = 'Reserving...';
+
+      const r = await api('/api/cart/reserve', {
+        method: 'POST',
+        body: JSON.stringify({ store_id, product_id, qty, auto_fallback_nearest }),
+      });
+      if (r.status !== 201) {
+        out.textContent = JSON.stringify({ step: 'reserve', status: r.status, data: r.data }, null, 2);
+        return;
+      }
+
+      const idem = 'ui_' + Date.now() + '_' + Math.random().toString(16).slice(2, 6);
+      const co = await api('/api/checkout', {
+        method: 'POST',
+        headers: { 'Idempotency-Key': idem },
+        body: JSON.stringify({ reservation_id: r.data.reservation_id }),
+      });
+      out.textContent = 'Order created, awaiting signed webhook...';
+      await new Promise((res) => setTimeout(res, 500));
+      const ord = await api('/api/orders/' + co.data.id);
+      out.textContent = JSON.stringify({
+        requested_store: r.data.requested_store_id,
+        fulfilled_store: r.data.store_id,
+        fallback_used: r.data.fulfilled_from_fallback,
+        distance_km: r.data.distance_km,
+        reservation_id: r.data.reservation_id,
+        order_id: ord.data.id,
+        order_status: ord.data.status,
+      }, null, 2);
+      refresh();
+    }
+
+    async function injectPoison() {
+      await api('/api/dlq/inject-poison', { method: 'POST', body: JSON.stringify({ reason: 'demo_schema_mismatch' }) });
+      setTimeout(refresh, 700);
+      setTimeout(refresh, 1500);
+    }
+
+    async function replayDlq(id) {
+      await api('/api/dlq/replay', {
+        method: 'POST',
+        body: JSON.stringify({ dlq_id: id, patch_payload: { poison: false } }),
+      });
+      setTimeout(refresh, 400);
+    }
+
+    async function replayAllDlq() {
+      await api('/api/dlq/replay', {
+        method: 'POST',
+        body: JSON.stringify({ patch_payload: { poison: false } }),
+      });
+      setTimeout(refresh, 400);
+    }
+
+    async function purgeDlq(id) {
+      await api('/api/dlq/' + encodeURIComponent(id), { method: 'DELETE' });
+      refresh();
+    }
+
+    async function runLoadTestUI() {
+      const out = document.getElementById('ltOut');
+      out.textContent = 'Running concurrent load test...';
+      const stock = Number(document.getElementById('ltStock').value || 20);
+      const requests = Number(document.getElementById('ltReqs').value || 100);
+      const concurrency = Number(document.getElementById('ltConc').value || 25);
+      const res = await api('/api/load-test/run', {
+        method: 'POST',
+        body: JSON.stringify({ stock, requests, concurrency }),
+      });
+      out.textContent = JSON.stringify(res.data, null, 2);
+      refresh();
+    }
+
+    function quickAsk(q) {
+      document.getElementById('aiQuestion').value = q;
+      askAiOps();
+    }
+
+    async function askAiOps() {
+      const out = document.getElementById('aiOut');
+      const question = document.getElementById('aiQuestion').value.trim();
+      out.textContent = 'Analyzing live metrics...';
+      const res = await api('/api/ai-ops/ask', {
+        method: 'POST',
+        body: JSON.stringify({ question }),
+      });
+      out.textContent = (res.data?.answer || 'No answer') + '\n\nEvidence:\n' + JSON.stringify(res.data?.evidence || {}, null, 2);
+    }
+
+    async function lookupNearest() {
+      const p = encodeURIComponent(document.getElementById('geoProduct').value.trim());
+      const lat = encodeURIComponent(document.getElementById('geoLat').value.trim());
+      const lng = encodeURIComponent(document.getElementById('geoLng').value.trim());
+      const res = await api(`/api/stores/nearest?product_id=${p}&lat=${lat}&lng=${lng}&qty=1`);
+      const rows = (res.data?.stores || []).map(s =>
+        `<tr><td>${s.store_id}</td><td>${s.available}</td><td>${s.distanceKm ?? '—'}</td></tr>`
+      ).join('');
+      document.getElementById('nearestTable').innerHTML = rows || '<tr><td colspan="3" class="muted">No in-stock stores found</td></tr>';
+    }
+
+    async function refresh() {
+      const [h, stats, dlq, restock, notifs] = await Promise.all([
+        api('/api/health/all'),
+        api('/api/broker/stats'),
+        api('/api/dlq'),
+        api('/api/analytics/restock-suggestions?window_minutes=60&lead_time_minutes=30'),
+        api('/api/notifications'),
+      ]);
+
+      const services = h.data?.services || { gateway: 'ok' };
+      document.getElementById('healthBar').innerHTML = Object.entries(services).map(
+        ([k, v]) => `<div class="pill"><span class="dot ${v === 'ok' ? 'ok' : 'err'}"></span>${k}</div>`
+      ).join('');
+
+      document.getElementById('kpiEvents').textContent = stats.data?.topics?.['blinkut.events']?.count ?? 0;
+      document.getElementById('kpiDlq').textContent = stats.data?.dlq_pending ?? 0;
+      document.getElementById('kpiReclaimed').textContent = stats.data?.reclaimed_total ?? 0;
+      document.getElementById('kpiReplayed').textContent = stats.data?.replayed_total ?? 0;
+      document.getElementById('kpiNotifs').textContent = notifs.data?.count ?? 0;
+
+      const dlqItems = dlq.data?.items || [];
+      document.getElementById('dlqTable').innerHTML = dlqItems.length
+        ? dlqItems.slice().reverse().map(d => `
+          <tr>
+            <td><code>${d.dlq_id}</code></td>
+            <td>${d.event_type}</td>
+            <td>${d.error}</td>
+            <td><span class="badge ${d.status === 'PENDING_REPLAY' ? 'CRITICAL' : 'HEALTHY'}">${d.status}</span></td>
+            <td>
+              ${d.status === 'PENDING_REPLAY' ? `<button class="sm" onclick="replayDlq('${d.dlq_id}')">Replay</button>` : ''}
+              <button class="sm sec" onclick="purgeDlq('${d.dlq_id}')">Purge</button>
+            </td>
+          </tr>`).join('')
+        : '<tr><td colspan="5" class="muted">No DLQ messages</td></tr>';
+
+      const sugs = restock.data?.suggestions || [];
+      document.getElementById('restockTable').innerHTML = sugs.length
+        ? sugs.map(s => `
+          <tr>
+            <td>${s.store_id}</td>
+            <td>${s.product_id}</td>
+            <td>${s.available}</td>
+            <td>${s.units_sold_in_window}</td>
+            <td>${s.velocity_per_hour}</td>
+            <td>${s.estimated_stockout_minutes !== null ? s.estimated_stockout_minutes + ' min' : '—'}</td>
+            <td>${s.reorder_point}</td>
+            <td>${s.suggested_restock_qty}</td>
+            <td><span class="badge ${s.urgency}">${s.urgency}</span></td>
+          </tr>`).join('')
+        : '<tr><td colspan="9" class="muted">No inventory projected yet</td></tr>';
+
+      const nItems = (notifs.data?.items || []).slice(-6).reverse();
+      document.getElementById('notifTable').innerHTML = nItems.length
+        ? nItems.map(n => `
+          <tr>
+            <td><code>${n.event_id}</code></td>
+            <td>${n.type}</td>
+            <td>${n.order_id || '—'}</td>
+            <td>${n.consumer_id}</td>
+            <td>${n.attempt}${n.redelivered ? ' (redelivered)' : ''}</td>
+          </tr>`).join('')
+        : '<tr><td colspan="5" class="muted">No notifications yet</td></tr>';
+    }
+
+    refresh();
+    lookupNearest();
+    setInterval(refresh, 3000);
+  </script>
+</body>
+</html>

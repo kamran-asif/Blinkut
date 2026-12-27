@@ -1,0 +1,77 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: broker
+  namespace: {{ .Values.namespace }}
+  labels:
+    app: broker
+    {{- include "blinkut.labels" . | nindent 4 }}
+spec:
+  serviceName: broker
+  replicas: {{ .Values.broker.replicas }}
+  selector:
+    matchLabels:
+      app: broker
+  template:
+    metadata:
+      labels:
+        app: broker
+        {{- include "blinkut.labels" . | nindent 8 }}
+    spec:
+      containers:
+        - name: broker
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["node", "src/broker/server.js"]
+          ports:
+            - containerPort: {{ .Values.broker.port }}
+              name: http
+          envFrom:
+            - configMapRef:
+                name: {{ include "blinkut.fullname" . }}-config
+            - secretRef:
+                name: {{ include "blinkut.fullname" . }}-secrets
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.broker.resources | nindent 12 }}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        {{- if .Values.broker.storageClassName }}
+        storageClassName: {{ .Values.broker.storageClassName | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.broker.storageSize }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: broker
+  namespace: {{ .Values.namespace }}
+  labels:
+    app: broker
+    {{- include "blinkut.labels" . | nindent 4 }}
+spec:
+  selector:
+    app: broker
+  ports:
+    - name: http
+      port: {{ .Values.broker.port }}
+      targetPort: http
