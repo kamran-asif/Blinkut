@@ -1,0 +1,22 @@
+name: Blinkut CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntax check
+        run: node scripts/check-syntax.js
+      - name: Run unit & integration tests
+        run: node --test tests/*.test.js
+      - name: Run G1 chaos recovery test
+        run: node tools/chaos-test.js
