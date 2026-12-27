@@ -5,6 +5,7 @@ A zero-dependency Node.js 20+ event-driven microservices architecture engineered
 ## Table of Contents
 
 - [Key Highlights & Features](#key-highlights--features)
+- [Architecture](#architecture)
 - [High-Level Design (HLD)](#high-level-design-hld)
 - [Low-Level Design (LLD)](#low-level-design-lld)
 - [Data Design & State Machines](#data-design--state-machines)
@@ -30,6 +31,18 @@ A zero-dependency Node.js 20+ event-driven microservices architecture engineered
 - **Bonus 2 — Sales Velocity Restock Suggestions:** Rolling-window confirmed sales velocity (`velocity_per_min`, `velocity_per_hour`), stockout ETA, reorder point, suggested restock quantity, and urgency ranking via `GET /api/analytics/restock-suggestions`.
 - **Bonus 3 — Production Kubernetes & Helm:** Ready-to-deploy Helm chart (`deploy/helm/blinkut/`) featuring StatefulSet, Deployments, HPA, PDB, Ingress, NetworkPolicy, ConfigMap, Secret, and standalone `deploy/k8s/all-in-one.yaml`.
 - **Live Storefront & Ops Dashboard:** Blinkut-style storefront (`GET /`) with `+91` mobile login modal, Change Location popover, split category sidebar, `% OFF` badges, price list footer, and Ops Dashboard (`GET /dashboard`).
+
+---
+
+## Architecture
+
+Full architecture deep-dive (consistency model, hardest race condition, broker choice, G1/G2 reliability, and 10× bottlenecks): **[`ARCHITECTURE.md`](ARCHITECTURE.md)**.
+
+- **Read/Write Separation (CQRS):** `catalog` serves cached read projections updated asynchronously via the broker, staying available even if `inventory` slows down.
+- **Strong Write Consistency:** `inventory` is the single atomic writer per `(store_id, product_id)` with TTL reservations and a transactional outbox (zero dual writes).
+- **Saga & Idempotency:** `checkout` coordinates reserve → delayed signed webhook → confirm/compensate with `Idempotency-Key` and HMAC-SHA256 `X-Signature`.
+- **Event Backbone & DLQ:** `broker` guarantees durable ordering, visibility-timeout lease reclaim (G1), retry caps, and DLQ replay with payload patching (G2).
+- **Pluggable Scale Layer:** Optional **Redis**, **Apache Kafka**, **Elasticsearch**, and **Python LangGraph RAG** adapters (`docker-compose.scale.yml`) with zero-dependency local fallbacks.
 
 ---
 
