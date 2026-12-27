@@ -9,7 +9,8 @@
   },
   "scripts": {
     "start": "node scripts/start-all.js",
-    "test": "node --test tests/integration.test.js",
+    "test": "node --test tests/*.test.js",
+    "check": "node scripts/check-syntax.js",
     "chaos": "node tools/chaos-test.js",
     "loadtest": "node tools/load-test.js",
     "dlq": "node tools/dlq-replay.js",
