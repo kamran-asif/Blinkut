@@ -1,0 +1,24 @@
+{
+  "info": {
+    "name": "Blinkut Flash Sale API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:3000" }
+  ],
+  "item": [
+    { "name": "Health (All Services)", "request": { "method": "GET", "url": "{{baseUrl}}/api/health/all" } },
+    { "name": "Eval Setup (Seed Stock)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"store_id\":\"store-koramangala\",\"product_id\":\"prod-iphone\",\"stock\":10,\"users\":5}" }, "url": "{{baseUrl}}/api/eval/setup" } },
+    { "name": "Store Catalog (CQRS)", "request": { "method": "GET", "url": "{{baseUrl}}/api/stores/store-koramangala/products" } },
+    { "name": "Nearest Store With Stock (Bonus 1)", "request": { "method": "GET", "url": "{{baseUrl}}/api/stores/nearest?product_id=prod-iphone&lat=12.9784&lng=77.6408&qty=1" } },
+    { "name": "Reserve Cart (with Nearest Fallback)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"store_id\":\"store-indiranagar\",\"product_id\":\"prod-iphone\",\"qty\":1,\"auto_fallback_nearest\":true}" }, "url": "{{baseUrl}}/api/cart/reserve" } },
+    { "name": "Checkout Saga", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Idempotency-Key", "value": "pm-idem-1" }], "body": { "mode": "raw", "raw": "{\"reservation_id\":\"res_replace_me\"}" }, "url": "{{baseUrl}}/api/checkout" } },
+    { "name": "Restock Suggestions (Bonus 2)", "request": { "method": "GET", "url": "{{baseUrl}}/api/analytics/restock-suggestions?window_minutes=60&lead_time_minutes=30" } },
+    { "name": "DLQ List (G2)", "request": { "method": "GET", "url": "{{baseUrl}}/api/dlq" } },
+    { "name": "DLQ Replay (G2)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"patch_payload\":{\"poison\":false}}" }, "url": "{{baseUrl}}/api/dlq/replay" } },
+    { "name": "Elasticsearch Search", "request": { "method": "GET", "url": "{{baseUrl}}/api/search?q=iphone" } },
+    { "name": "Scale Stack Status", "request": { "method": "GET", "url": "{{baseUrl}}/api/scale/status" } },
+    { "name": "Agentic RAG AI Ops (M7)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"question\":\"why did checkout errors spike?\"}" }, "url": "{{baseUrl}}/api/ai-ops/ask" } },
+    { "name": "Run Live Load Test (M6)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"stock\":20,\"requests\":100,\"concurrency\":25}" }, "url": "{{baseUrl}}/api/load-test/run" } }
+  ]
+}
