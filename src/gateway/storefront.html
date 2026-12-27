@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blinkut — Delivery in 9 minutes</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f7f8fa;
+      --border: #e5e7eb;
+      --text: #1c1c1c;
+      --muted: #6b7280;
+      --yellow: #f8cb46;
+      --green: #0c831f;
+      --green-dark: #0a6e1a;
+      --red: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    /* Navbar */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: -1.5px;
+      text-decoration: none;
+      user-select: none;
+    }
+    .brand .b1 { color: var(--yellow); }
+    .brand .b2 { color: var(--green); }
+    .loc-box {
+      display: flex;
+      flex-direction: column;
+      border-left: 1px solid var(--border);
+      padding-left: 18px;
+      min-width: 190px;
+    }
+    .loc-title { font-size: 16px; font-weight: 800; line-height: 1.1; }
+    .loc-select {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      padding: 2px 0;
+      cursor: pointer;
+      outline: none;
+      font-weight: 500;
+    }
+    .search-wrap {
+      flex: 1;
+      min-width: 220px;
+      position: relative;
+    }
+    .search-wrap input {
+      width: 100%;
+      padding: 11px 16px 11px 40px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 14px;
+      outline: none;
+    }
+    .search-wrap input:focus { border-color: var(--green); background: #fff; }
+    .search-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #555;
+      font-size: 15px;
+    }
+    .nav-actions { display: flex; align-items: center; gap: 14px; }
+    .nav-link {
+      font-size: 14px;
+      font-weight: 600;
+      color: #374151;
+      text-decoration: none;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 6px 8px;
+    }
+    .nav-link:hover { color: var(--green); }
+    .cart-btn {
+      background: var(--green);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .cart-btn:hover { background: var(--green-dark); }
+    .cart-btn.empty { background: #e5e7eb; color: #6b7280; }
+
+    /* Main Container */
+    main { max-width: 1240px; margin: 0 auto; padding: 20px 24px 60px; }
+
+    /* Hero Banner */
+    .hero {
+      border-radius: 18px;
+      padding: 36px 40px;
+      background: linear-gradient(120deg, #1b6b2f 0%, #3aa34f 58%, #d7f0d3 100%);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+    .hero h1 { margin: 0 0 8px; font-size: 36px; line-height: 1.1; font-weight: 800; }
+    .hero p { margin: 0 0 18px; font-size: 18px; opacity: 0.95; max-width: 520px; }
+    .hero .cta {
+      background: #fff;
+      color: #111827;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 20px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .hero-emoji { font-size: 86px; line-height: 1; user-select: none; filter: drop-shadow(0 8px 16px rgba(0,0,0,0.18)); }
+
+    /* Promo Cards */
+    .promos {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      margin-bottom: 26px;
+    }
+    .promo {
+      border-radius: 16px;
+      padding: 20px;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 146px;
+      position: relative;
+      overflow: hidden;
+    }
+    .promo h3 { margin: 0 0 4px; font-size: 20px; line-height: 1.2; max-width: 190px; }
+    .promo p { margin: 0 0 14px; font-size: 13px; opacity: 0.92; max-width: 190px; }
+    .promo button {
+      align-self: flex-start;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .promo .art { position: absolute; right: 14px; bottom: 10px; font-size: 56px; opacity: 0.92; }
+    .p-blue { background: linear-gradient(135deg, #1d4ed8, #2563eb); }
+    .p-blue button { background: #fff; color: #1d4ed8; }
+    .p-teal { background: linear-gradient(135deg, #0d9488, #14b8a6); }
+    .p-teal button { background: #fff; color: #0f766e; }
+    .p-amber { background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #111827; }
+    .p-amber button { background: #111827; color: #fff; }
+    .p-slate { background: linear-gradient(135deg, #1f2937, #374151); }
+    .p-slate button { background: #f8cb46; color: #111827; }
+
+    /* Categories */
+    .cats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+      gap: 12px;
+      margin-bottom: 30px;
+    }
+    .cat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      cursor: pointer;
+      gap: 8px;
+      padding: 6px;
+      border-radius: 12px;
+      transition: transform 0.12s;
+    }
+    .cat:hover { transform: translateY(-2px); }
+    .cat.active .cat-img { outline: 2px solid var(--green); }
+    .cat-img {
+      width: 78px;
+      height: 78px;
+      border-radius: 14px;
+      background: #eef4fa;
+      display: grid;
+      place-items: center;
+      font-size: 36px;
+    }
+    .cat span { font-size: 12px; font-weight: 600; color: #1f2937; line-height: 1.25; }
+
+    /* Product Section */
+    .sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .sec-head h2 { margin: 0; font-size: 22px; font-weight: 800; }
+    .fallback-pill {
+      font-size: 12px;
+      color: var(--green);
+      background: #ecfdf5;
+      border: 1px solid #bbf7d0;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .products {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 16px;
+    }
+    .prod {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      background: #fff;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .prod-art {
+      height: 112px;
+      border-radius: 10px;
+      background: var(--surface);
+      display: grid;
+      place-items: center;
+      font-size: 52px;
+      margin-bottom: 10px;
+      position: relative;
+    }
+    .stock-tag {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #dcfce7;
+      color: #166534;
+    }
+    .stock-tag.out { background: #fee2e2; color: #991b1b; }
+    .stock-tag.low { background: #fef3c7; color: #92400e; }
+    .eta { font-size: 11px; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
+    .prod-title { font-size: 14px; font-weight: 700; min-height: 36px; line-height: 1.25; }
+    .prod-sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+    .prod-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; }
+    .price { font-size: 15px; font-weight: 800; }
+    .add-btn {
+      border: 1px solid var(--green);
+      background: #f0fdf4;
+      color: var(--green);
+      border-radius: 8px;
+      padding: 6px 16px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .add-btn:hover { background: var(--green); color: #fff; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #111827;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 100;
+      display: none;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+    }
+    .toast.show { display: block; }
+
+    /* Login Modal (Blinkit-style) */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 90;
+      padding: 16px;
+    }
+    .backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 20px;
+      width: 100%;
+      max-width: 440px;
+      padding: 28px 32px 24px;
+      position: relative;
+      text-align: center;
+      box-shadow: 0 24px 50px rgba(0,0,0,0.25);
+    }
+    .modal-back {
+      position: absolute;
+      left: 20px;
+      top: 20px;
+      background: none;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+      color: #1f2937;
+    }
+    .modal-logo {
+      width: 64px;
+      height: 64px;
+      border-radius: 14px;
+      background: var(--yellow);
+      display: inline-grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 15px;
+      letter-spacing: -0.5px;
+      color: #1c1c1c;
+      margin-bottom: 14px;
+    }
+    .modal h2 { margin: 0 0 6px; font-size: 24px; font-weight: 800; }
+    .modal .sub { color: #374151; font-size: 15px; margin-bottom: 20px; }
+    .phone-box {
+      display: flex;
+      align-items: center;
+      border: 1.5px solid #d1d5db;
+      border-radius: 12px;
+      padding: 12px 14px;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .phone-box span { font-weight: 700; color: #111827; font-size: 15px; }
+    .phone-box input {
+      border: none;
+      outline: none;
+      flex: 1;
+      font-size: 15px;
+    }
+    .continue-btn {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 13px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+      background: #9ca3af;
+      cursor: not-allowed;
+      margin-bottom: 14px;
+    }
+    .continue-btn.ready { background: var(--green); cursor: pointer; }
+    .legal { font-size: 11px; color: var(--muted); }
+    .legal a { color: var(--muted); }
+
+    /* Cart Drawer */
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      max-width: 390px;
+      background: #fff;
+      z-index: 95;
+      box-shadow: -8px 0 30px rgba(0,0,0,0.15);
+      display: none;
+      flex-direction: column;
+    }
+    .drawer.open { display: flex; }
+    .drawer-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 800;
+      font-size: 17px;
+    }
+    .drawer-body { flex: 1; overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+    .cart-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .drawer-foot {
+      padding: 16px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .checkout-btn {
+      width: 100%;
+      background: var(--green);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .checkout-btn:disabled { background: #9ca3af; cursor: not-allowed; }
+    .order-box {
+      margin-top: 10px;
+      background: #ecfdf5;
+      border: 1px solid #86efac;
+      color: #166534;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 12px;
+      display: none;
+    }
+    .order-box.show { display: block; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/"><span class="b1">blink</span><span class="b2">ut</span></a>
+    <div class="loc-box">
+      <div class="loc-title">Delivery in 9 minutes</div>
+      <select class="loc-select" id="storeSelect" onchange="loadProducts()">
+        <option value="store-indiranagar">Indiranagar Dark Store ▾</option>
+        <option value="store-koramangala" selected>Koramangala Dark Store ▾</option>
+        <option value="store-whitefield">Whitefield Dark Store ▾</option>
+        <option value="store-hsr">HSR Layout Dark Store ▾</option>
+      </select>
+    </div>
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input id="searchInput" placeholder='Search "paneer", "milk", "iphone"' oninput="renderProducts()" />
+    </div>
+    <div class="nav-actions">
+      <a class="nav-link" href="/dashboard">Ops Dashboard</a>
+      <button class="nav-link" id="loginBtn" onclick="openLogin()">Login</button>
+      <button class="cart-btn empty" id="cartBtn" onclick="toggleCart(true)">🛒 My Cart</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div>
+        <h1>Stock up on daily essentials</h1>
+        <p>Get farm-fresh goodness, festival flash deals, and zero-oversell inventory delivered in 9 minutes.</p>
+        <button class="cta" onclick="document.getElementById('catalogSec').scrollIntoView({behavior:'smooth'})">Shop Now</button>
+      </div>
+      <div class="hero-emoji">🥛🥖🥦</div>
+    </section>
+
+    <section class="promos">
+      <div class="promo p-blue">
+        <h3>Get printouts delivered</h3>
+        <p>Safe, secure &amp; fast doorstep delivery</p>
+        <button onclick="selectCategory('Flash')">Order Now</button>
+        <div class="art">🖨️</div>
+      </div>
+      <div class="promo p-teal">
+        <h3>Pharmacy at your doorstep!</h3>
+        <p>Cough syrups, pain relief &amp; more</p>
+        <button onclick="selectCategory('All')">Order Now</button>
+        <div class="art">💊</div>
+      </div>
+      <div class="promo p-amber">
+        <h3>Pet care supplies at your door</h3>
+        <p>Food, treats, toys &amp; more</p>
+        <button onclick="selectCategory('All')">Order Now</button>
+        <div class="art">🐶</div>
+      </div>
+      <div class="promo p-slate">
+        <h3>Festival Flash Sale</h3>
+        <p>Atomic TTL reservations · 0 oversell</p>
+        <button onclick="selectCategory('Flash')">Grab Deal</button>
+        <div class="art">⚡</div>
+      </div>
+    </section>
+
+    <section class="cats" id="catRow"></section>
+
+    <section id="catalogSec">
+      <div class="sec-head">
+        <h2>Flash Sale &amp; Store Inventory</h2>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span class="fallback-pill">✓ Auto nearest-store fallback ON</span>
+          <button class="add-btn" onclick="seedStorefront()">Refresh / Seed Stock</button>
+        </div>
+      </div>
+      <div class="products" id="productGrid"></div>
+    </section>
+  </main>
+
+  <!-- Blinkit-style Login Modal -->
+  <div class="backdrop" id="loginModal">
+    <div class="modal">
+      <button class="modal-back" onclick="closeLogin()">←</button>
+      <div class="modal-logo">blinkut</div>
+      <h2>India's last minute app</h2>
+      <div class="sub">Log in or Sign up</div>
+      <div class="phone-box">
+        <span>+91</span>
+        <input id="phoneInput" maxlength="10" placeholder="Enter mobile number" oninput="onPhoneInput()" />
+      </div>
+      <button class="continue-btn" id="continueBtn" onclick="submitLogin()">Continue</button>
+      <div class="legal">By continuing, you agree to our <a href="#">Terms of service</a> &amp; <a href="#">Privacy policy</a></div>
+    </div>
+  </div>
+
+  <!-- Cart Drawer -->
+  <div class="drawer" id="cartDrawer">
+    <div class="drawer-head">
+      <span>My Cart (Reserved with TTL)</span>
+      <button class="modal-back" style="position:static" onclick="toggleCart(false)">✕</button>
+    </div>
+    <div class="drawer-body" id="cartBody"></div>
+    <div class="drawer-foot">
+      <div style="display:flex;justify-content:space-between;font-weight:800;margin-bottom:10px;">
+        <span>Total</span><span id="cartTotal">₹0</span>
+      </div>
+      <button class="checkout-btn" id="checkoutBtn" onclick="checkoutCart()" disabled>Checkout &amp; Pay →</button>
+      <div class="order-box" id="orderBox"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const CATEGORIES = [
+      { id: 'All', label: 'All Items', icon: '🛍️' },
+      { id: 'Flash', label: 'Flash Deals', icon: '⚡' },
+      { id: 'Dairy', label: 'Dairy, Bread & Eggs', icon: '🥛' },
+      { id: 'Fruits', label: 'Fruits & Vegetables', icon: '🍌' },
+      { id: 'Drinks', label: 'Cold Drinks & Juices', icon: '🥤' },
+      { id: 'Snacks', label: 'Snacks & Munchies', icon: '🍟' },
+      { id: 'Breakfast', label: 'Breakfast & Instant', icon: '🥣' },
+      { id: 'Sweets', label: 'Sweet Tooth', icon: '🍫' },
+    ];
+
+    const CATALOG_META = [
+      { id: 'prod-iphone', name: 'Festival Flash iPhone 16', unit: '1 unit · Flash Drop', price: 49900, cat: 'Flash', icon: '📱' },
+      { id: 'prod-paneer', name: 'Malai Fresh Paneer', unit: '200 g', price: 95, cat: 'Dairy', icon: '🧀' },
+      { id: 'prod-milk', name: 'Amul Taaza Toned Milk', unit: '500 ml', price: 28, cat: 'Dairy', icon: '🥛' },
+      { id: 'prod-bread', name: 'Whole Wheat Bread', unit: '400 g', price: 45, cat: 'Dairy', icon: '🍞' },
+      { id: 'prod-banana', name: 'Fresh Robusta Banana', unit: '6 pcs', price: 42, cat: 'Fruits', icon: '🍌' },
+      { id: 'prod-chips', name: 'Classic Salted Chips', unit: '90 g', price: 20, cat: 'Snacks', icon: '🥔' },
+      { id: 'prod-cola', name: 'Zero Sugar Cola', unit: '750 ml', price: 40, cat: 'Drinks', icon: '🥤' },
+      { id: 'prod-choco', name: 'Silk Milk Chocolate', unit: '150 g', price: 175, cat: 'Sweets', icon: '🍫' },
+      { id: 'prod-noodles', name: 'Instant Masala Noodles', unit: '4-pack', price: 56, cat: 'Breakfast', icon: '🍜' },
+      { id: 'prod-earbuds', name: 'Flash ANC Earbuds Pro', unit: '1 unit · Flash Drop', price: 2999, cat: 'Flash', icon: '🎧' },
+    ];
+
+    let activeCategory = 'All';
+    let stockMap = {};
+    let cart = [];
+    let authToken = localStorage.getItem('blinkut_token') || null;
+    let authPhone = localStorage.getItem('blinkut_phone') || null;
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2800);
+    }
+
+    function updateAuthUI() {
+      const btn = document.getElementById('loginBtn');
+      btn.textContent = authPhone ? `+91 ${authPhone}` : 'Login';
+    }
+
+    function openLogin() { document.getElementById('loginModal').classList.add('open'); }
+    function closeLogin() { document.getElementById('loginModal').classList.remove('open'); }
+    function onPhoneInput() {
+      const val = document.getElementById('phoneInput').value.replace(/\D/g, '');
+      document.getElementById('phoneInput').value = val;
+      const btn = document.getElementById('continueBtn');
+      btn.classList.toggle('ready', val.length === 10);
+    }
+    async function submitLogin() {
+      const phone = document.getElementById('phoneInput').value;
+      if (phone.length !== 10) return;
+      const r = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone }),
+      });
+      const data = await r.json();
+      if (r.ok && data.token) {
+        authToken = data.token;
+        authPhone = phone;
+        localStorage.setItem('blinkut_token', authToken);
+        localStorage.setItem('blinkut_phone', phone);
+        updateAuthUI();
+        closeLogin();
+        showToast(`Logged in as +91 ${phone}`);
+      }
+    }
+
+    function renderCats() {
+      document.getElementById('catRow').innerHTML = CATEGORIES.map(c => `
+        <div class="cat ${activeCategory === c.id ? 'active' : ''}" onclick="selectCategory('${c.id}')">
+          <div class="cat-img">${c.icon}</div>
+          <span>${c.label}</span>
+        </div>
+      `).join('');
+    }
+    function selectCategory(cat) {
+      activeCategory = cat;
+      renderCats();
+      renderProducts();
+    }
+
+    async function seedStorefront() {
+      const storeId = document.getElementById('storeSelect').value;
+      await Promise.all(CATALOG_META.map(p =>
+        fetch('/api/eval/setup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            store_id: storeId,
+            product_id: p.id,
+            stock: p.cat === 'Flash' ? 12 : 25,
+            users: 0,
+          }),
+        })
+      ));
+      showToast(`Seeded live stock at ${storeId}`);
+      setTimeout(loadProducts, 250);
+    }
+
+    async function loadProducts() {
+      const storeId = document.getElementById('storeSelect').value;
+      const r = await fetch(`/api/stores/${encodeURIComponent(storeId)}/products`);
+      const data = await r.json();
+      stockMap = {};
+      for (const p of (data.products || [])) stockMap[p.product_id] = p;
+      renderProducts();
+    }
+
+    function renderProducts() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const filtered = CATALOG_META.filter(p =>
+        (activeCategory === 'All' || p.cat === activeCategory) &&
+        (!q || p.name.toLowerCase().includes(q) || p.id.toLowerCase().includes(q) || p.cat.toLowerCase().includes(q))
+      );
+      document.getElementById('productGrid').innerHTML = filtered.map(p => {
+        const live = stockMap[p.id];
+        const avail = live ? live.available : null;
+        const tag = avail === null
+          ? `<span class="stock-tag low">Seed or Fallback</span>`
+          : avail === 0
+            ? `<span class="stock-tag out">0 at store</span>`
+            : avail <= 5
+              ? `<span class="stock-tag low">${avail} left</span>`
+              : `<span class="stock-tag">${avail} in stock</span>`;
+        return `
+          <div class="prod">
+            <div class="prod-art">${tag}${p.icon}</div>
+            <div class="eta">⏱ 9 MINS</div>
+            <div class="prod-title">${p.name}</div>
+            <div class="prod-sub">${p.unit}</div>
+            <div class="prod-foot">
+              <div class="price">₹${p.price.toLocaleString('en-IN')}</div>
+              <button class="add-btn" onclick="addToCart('${p.id}')">ADD</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    async function addToCart(productId) {
+      const store_id = document.getElementById('storeSelect').value;
+      const meta = CATALOG_META.find(p => p.id === productId);
+      const r = await fetch('/api/cart/reserve', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        },
+        body: JSON.stringify({ store_id, product_id: productId, qty: 1, auto_fallback_nearest: true }),
+      });
+      const data = await r.json();
+      if (r.status !== 201) {
+        showToast(data.error === 'SOLD_OUT' ? 'Sold out at all dark stores!' : `Error: ${data.error}`);
+        return;
+      }
+      cart.push({
+        reservation_id: data.reservation_id,
+        product_id: productId,
+        name: meta.name,
+        price: meta.price,
+        store_id: data.store_id,
+        fallback: data.fulfilled_from_fallback,
+        distance_km: data.distance_km,
+      });
+      updateCartUI();
+      showToast(
+        data.fulfilled_from_fallback
+          ? `Reserved from nearest store ${data.store_id} (${data.distance_km} km)!`
+          : `Reserved ${meta.name} (TTL 60s)`
+      );
+      setTimeout(loadProducts, 200);
+    }
+
+    function updateCartUI() {
+      const btn = document.getElementById('cartBtn');
+      const total = cart.reduce((s, i) => s + i.price, 0);
+      if (cart.length === 0) {
+        btn.classList.add('empty');
+        btn.textContent = '🛒 My Cart';
+      } else {
+        btn.classList.remove('empty');
+        btn.textContent = `🛒 ${cart.length} item${cart.length > 1 ? 's' : ''} · ₹${total.toLocaleString('en-IN')}`;
+      }
+      document.getElementById('cartTotal').textContent = `₹${total.toLocaleString('en-IN')}`;
+      document.getElementById('checkoutBtn').disabled = cart.length === 0;
+      document.getElementById('cartBody').innerHTML = cart.length
+        ? cart.map(item => `
+          <div class="cart-item">
+            <div>
+              <div style="font-weight:700;font-size:14px">${item.name}</div>
+              <div style="font-size:12px;color:#6b7280">${item.store_id}${item.fallback ? ` (fallback · ${item.distance_km} km)` : ''}</div>
+              <div style="font-size:11px;color:#0c831f;margin-top:2px"><code>${item.reservation_id}</code></div>
+            </div>
+            <div style="font-weight:800">₹${item.price.toLocaleString('en-IN')}</div>
+          </div>`).join('')
+        : '<div style="color:#6b7280;font-size:14px">Your cart is empty. Add items to reserve inventory atomically.</div>';
+    }
+
+    function toggleCart(open) {
+      document.getElementById('cartDrawer').classList.toggle('open', open);
+    }
+
+    async function checkoutCart() {
+      const btn = document.getElementById('checkoutBtn');
+      const box = document.getElementById('orderBox');
+      btn.disabled = true;
+      btn.textContent = 'Processing Saga...';
+      const orders = [];
+      for (const item of cart) {
+        const co = await fetch('/api/checkout', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Idempotency-Key': 'sf_' + item.reservation_id,
+            ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+          },
+          body: JSON.stringify({ reservation_id: item.reservation_id }),
+        });
+        const ord = await co.json();
+        orders.push(ord.id);
+      }
+      await new Promise(r => setTimeout(r, 500));
+      const checks = await Promise.all(orders.map(id => fetch('/api/orders/' + id).then(r => r.json())));
+      box.innerHTML = '<strong>Orders Confirmed via Signed Webhook:</strong><br>' +
+        checks.map(o => `${o.id}: <strong>${o.status}</strong> (${o.store_id})`).join('<br>');
+      box.classList.add('show');
+      cart = [];
+      updateCartUI();
+      btn.textContent = 'Checkout & Pay →';
+      loadProducts();
+    }
+
+    updateAuthUI();
+    renderCats();
+    updateCartUI();
+    loadProducts();
+  </script>
+</body>
+</html>

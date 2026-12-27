@@ -30,6 +30,7 @@ function checkRateLimit() {
 }
 
 const DASHBOARD_HTML = fs.readFileSync(path.join(__dirname, 'dashboard.html'), 'utf8');
+const STOREFRONT_HTML = fs.readFileSync(path.join(__dirname, 'storefront.html'), 'utf8');
 
 function createGatewayServer() {
   const server = http.createServer(async (req, res) => {
@@ -40,8 +41,20 @@ function createGatewayServer() {
     res.setHeader('X-Correlation-Id', correlationId);
 
     try {
-      if (req.method === 'GET' && (pathname === '/' || pathname === '/dashboard')) {
+      if (req.method === 'GET' && (pathname === '/' || pathname === '/store')) {
+        return sendText(res, 200, STOREFRONT_HTML, 'text/html; charset=utf-8');
+      }
+      if (req.method === 'GET' && pathname === '/dashboard') {
         return sendText(res, 200, DASHBOARD_HTML, 'text/html; charset=utf-8');
+      }
+      if (req.method === 'POST' && pathname === '/api/auth/login') {
+        const { body } = await readJsonBody(req);
+        const phone = String(body.phone || '').replace(/\D/g, '');
+        if (phone.length !== 10) {
+          return sendJson(res, 400, { error: 'Enter a valid 10-digit mobile number' });
+        }
+        const userId = `phone_${phone}`;
+        return sendJson(res, 200, { user_id: userId, phone, token: signUserToken(userId) });
       }
       if (req.method === 'GET' && pathname === '/health') {
         return sendJson(res, 200, { status: 'ok', service: 'gateway' });
