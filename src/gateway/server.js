@@ -10,6 +10,28 @@ const { MetricsRegistry } = require('../shared/metrics');
 const { signUserToken, verifyUserToken } = require('../shared/auth');
 const { makeCorrelationId, readRawBody, readJsonBody, sendJson, sendText, httpRequest, matchRoute } = require('../shared/http');
 const { runLoadTest } = require('../../tools/load-test');
+const { RedisAdapter } = require('../adapters/redis');
+const { KafkaAdapter } = require('../adapters/kafka');
+const { ElasticsearchAdapter } = require('../adapters/elasticsearch');
+const { runRagAgent } = require('../ai/rag-agent');
+
+const redisAdapter = new RedisAdapter();
+const kafkaAdapter = new KafkaAdapter();
+const esAdapter = new ElasticsearchAdapter();
+
+// Seed baseline product metadata into search adapter (works with Elasticsearch or memory fallback)
+[
+  { id: 'prod-iphone', product_id: 'prod-iphone', name: 'Festival Flash iPhone 16', category: 'Flash', price_cents: 49900 },
+  { id: 'prod-earbuds', product_id: 'prod-earbuds', name: 'Flash ANC Earbuds Pro', category: 'Flash', price_cents: 299900 },
+  { id: 'prod-paneer', product_id: 'prod-paneer', name: 'Malai Fresh Paneer', category: 'Dairy', price_cents: 9500 },
+  { id: 'prod-milk', product_id: 'prod-milk', name: 'Amul Taaza Toned Milk', category: 'Dairy', price_cents: 2800 },
+  { id: 'prod-bread', product_id: 'prod-bread', name: 'Whole Wheat Bread', category: 'Dairy', price_cents: 4500 },
+  { id: 'prod-banana', product_id: 'prod-banana', name: 'Fresh Robusta Banana', category: 'Fruits', price_cents: 4200 },
+  { id: 'prod-chips', product_id: 'prod-chips', name: 'Classic Salted Chips', category: 'Snacks', price_cents: 2000 },
+  { id: 'prod-cola', product_id: 'prod-cola', name: 'Zero Sugar Cola', category: 'Drinks', price_cents: 4000 },
+  { id: 'prod-choco', product_id: 'prod-choco', name: 'Silk Milk Chocolate', category: 'Sweets', price_cents: 17500 },
+  { id: 'prod-noodles', product_id: 'prod-noodles', name: 'Instant Masala Noodles', category: 'Breakfast', price_cents: 5600 },
+].forEach((doc) => esAdapter.indexDocument(doc.id, doc).catch(() => {}));
 
 const log = createLogger('gateway');
 const metrics = new MetricsRegistry('gateway');
@@ -279,85 +301,35 @@ function createGatewayServer() {
         return sendJson(res, 200, report);
       }
 
-      // M7: AI Ops Copilot — grounded in live metrics, broker stats, DLQ, and restock suggestions
+      // Scale stack status (Redis, Apache Kafka, Elasticsearch, RAG Agentic AI)
+      if (req.method === 'GET' && pathname === '/api/scale/status') {
+        return sendJson(res, 200, {
+          adapters: [
+            redisAdapter.status(),
+            kafkaAdapter.status(),
+            esAdapter.status(),
+            { component: 'langgraph-rag-agent', mode: 'in-process-graph-active', python_service: 'services/ai-agent/agent.py' },
+          ],
+          scale_compose: 'docker-compose.scale.yml',
+        });
+      }
+
+      // Elasticsearch full-text product search (with automatic local fallback)
+      if (req.method === 'GET' && pathname === '/api/search') {
+        const q = url.searchParams.get('q') || '';
+        const limit = Math.min(Math.max(Number(url.searchParams.get('limit') || 20), 1), 50);
+        const result = await esAdapter.search(q, { limit });
+        return sendJson(res, 200, result);
+      }
+
+      // M7: Agentic RAG AI Ops Copilot (multi-node LangGraph-style state graph)
       if (req.method === 'POST' && pathname === '/api/ai-ops/ask') {
         const { body } = await readJsonBody(req);
-        const question = String(body.question || '').trim();
-        const q = question.toLowerCase();
-
-        const [brokerStatsRes, dlqRes, restockRes, invMetricsRes, coMetricsRes] = await Promise.all([
-          httpRequest(`${config.urls.broker}/stats`).catch(() => ({ data: {} })),
-          httpRequest(`${config.urls.broker}/dlq`).catch(() => ({ data: { count: 0, items: [] } })),
-          httpRequest(`${config.urls.catalog}/api/analytics/restock-suggestions?window_minutes=60&lead_time_minutes=30`).catch(() => ({ data: { suggestions: [] } })),
-          httpRequest(`${config.urls.inventory}/metrics`).catch(() => ({ raw: '' })),
-          httpRequest(`${config.urls.checkout}/metrics`).catch(() => ({ raw: '' })),
-        ]);
-
-        const stats = brokerStatsRes.data || {};
-        const dlqItems = dlqRes.data?.items || [];
-        const pendingDlq = dlqItems.filter((d) => d.status === 'PENDING_REPLAY');
-        const sugs = restockRes.data?.suggestions || [];
-        const critical = sugs.filter((s) => s.urgency === 'CRITICAL' || s.urgency === 'HIGH');
-
-        const extractMetric = (raw, name) => {
-          if (!raw) return 0;
-          let sum = 0;
-          for (const line of String(raw).split('\n')) {
-            if (line.startsWith(name)) {
-              const parts = line.trim().split(/\s+/);
-              sum += Number(parts[parts.length - 1] || 0);
-            }
-          }
-          return sum;
-        };
-
-        const evidence = {
-          events_published: stats.topics?.['blinkut.events']?.count ?? 0,
-          dlq_pending: pendingDlq.length,
-          dlq_total: dlqItems.length,
-          reclaimed_leases: stats.reclaimed_total ?? 0,
-          dlq_replayed: stats.replayed_total ?? 0,
-          sold_out_409: extractMetric(invMetricsRes.raw, 'inventory_reserve_sold_out_total'),
-          nearest_fallbacks: extractMetric(invMetricsRes.raw, 'inventory_nearest_store_fallback_total'),
-          invalid_webhooks: extractMetric(coMetricsRes.raw, 'checkout_webhook_invalid_signature_total'),
-          cancelled_orders: extractMetric(coMetricsRes.raw, 'checkout_orders_cancelled_total'),
-          critical_restocks: critical.length,
-        };
-
-        const lines = [];
-        if (q.includes('dlq') || q.includes('dead') || q.includes('poison') || q.includes('replay')) {
-          if (pendingDlq.length > 0) {
-            const top = pendingDlq[pendingDlq.length - 1];
-            lines.push(`There are ${pendingDlq.length} message(s) pending replay in the DLQ. Most recent: ${top.dlq_id} (${top.event_type}, error: "${top.error}", attempts: ${top.attempts}).`);
-            lines.push(`Recommended action: replay via "POST /api/dlq/replay" or "node tools/dlq-replay.js replay --id ${top.dlq_id} --patch '{\"poison\":false}'".`);
-          } else {
-            lines.push(`DLQ is clear (${evidence.dlq_pending} pending, ${evidence.dlq_replayed} previously replayed).`);
-          }
-        } else if (q.includes('restock') || q.includes('velocity') || q.includes('stockout')) {
-          if (critical.length > 0) {
-            const top = critical[0];
-            lines.push(`${critical.length} SKU(s) need urgent restock. Top priority: ${top.product_id} at ${top.store_id} (${top.available} left, ${top.velocity_per_hour}/hr velocity, ETA ${top.estimated_stockout_minutes ?? 'N/A'} min, suggested restock qty: ${top.suggested_restock_qty}).`);
-          } else {
-            lines.push(`No SKUs are currently in CRITICAL/HIGH restock urgency (${sugs.length} tracked).`);
-          }
-        } else if (q.includes('chaos') || q.includes('kill') || q.includes('reclaim') || q.includes('crash')) {
-          lines.push(`Broker lease reclaimer has recovered ${evidence.reclaimed_leases} expired in-flight message(s). Current DLQ pending: ${evidence.dlq_pending}.`);
-        } else {
-          lines.push(`Live diagnosis for "${question || 'system status'}":`);
-          if (evidence.invalid_webhooks > 0) lines.push(`• Checkout rejected ${evidence.invalid_webhooks} webhook(s) with invalid HMAC signatures.`);
-          if (evidence.cancelled_orders > 0) lines.push(`• ${evidence.cancelled_orders} order(s) cancelled & compensated back to inventory.`);
-          if (evidence.sold_out_409 > 0) lines.push(`• ${evidence.sold_out_409} reservation(s) returned 409 SOLD_OUT (expected during flash spikes; ${evidence.nearest_fallbacks} fell back to a nearest store).`);
-          if (evidence.dlq_pending > 0) lines.push(`• ${evidence.dlq_pending} message(s) are stuck in the DLQ waiting for replay.`);
-          if (critical.length > 0) lines.push(`• ${critical.length} SKU(s) flagged CRITICAL/HIGH for restock (e.g. ${critical[0].product_id} at ${critical[0].store_id}).`);
-          if (lines.length === 1) lines.push(`• System is healthy: ${evidence.events_published} events published, 0 DLQ pending, 0 invalid webhooks, 0 oversells.`);
-        }
-
-        return sendJson(res, 200, {
-          question,
-          answer: lines.join('\n'),
-          evidence,
-          generated_at: new Date().toISOString(),
+        const result = await runRagAgent({
+          question: body.question,
+          urls: config.urls,
         });
+        return sendJson(res, 200, result);
       }
 
       return sendJson(res, 404, { error: 'not_found', path: pathname });
