@@ -36,7 +36,21 @@ A zero-dependency Node.js 20+ event-driven microservices architecture engineered
 
 ## Architecture
 
-Full architecture deep-dive (consistency model, hardest race condition, broker choice, G1/G2 reliability, and 10× bottlenecks): **[`ARCHITECTURE.md`](ARCHITECTURE.md)**.
+Full architecture deep-dive (consistency model, hardest race condition, broker choice, G1/G2 reliability, trade-offs, and 10× bottlenecks): **[`ARCHITECTURE.md`](ARCHITECTURE.md)**.
+
+```mermaid
+flowchart LR
+    Client["Client / Storefront / Load Test"] --> GW["API Gateway (:3000)\nAuth · Rate Limit · Waiting Room\nStorefront · Ops UI · RAG AI"]
+    GW -->|"GET /products · /nearest\n/restock-suggestions"| CAT["Catalog Service (:3001)\nCQRS Read Model + TTL Cache"]
+    GW -->|"POST /api/cart/reserve"| INV["Inventory Service (:3002)\nAtomic Stock + TTL + Outbox"]
+    GW -->|"POST /api/checkout\nPOST /api/payments/webhook"| CO["Checkout Service (:3003)\nSaga + Idempotency + HMAC"]
+    CO -->|"confirm / release"| INV
+    INV -->|"Transactional Outbox"| BRK["Durable Broker (:3004)\nConsumer Groups · Lease Reclaim · DLQ"]
+    CO -->|"Order Events"| BRK
+    BRK -->|"catalog-projector"| CAT
+    BRK -->|"notification-worker"| NOTIF["Notification Worker (:3005)\nIdempotent Consumer"]
+    GW -.->|"Optional Scale Adapters"| SCALE["Redis · Apache Kafka\nElasticsearch · LangGraph RAG"]
+```
 
 - **Read/Write Separation (CQRS):** `catalog` serves cached read projections updated asynchronously via the broker, staying available even if `inventory` slows down.
 - **Strong Write Consistency:** `inventory` is the single atomic writer per `(store_id, product_id)` with TTL reservations and a transactional outbox (zero dual writes).
@@ -313,6 +327,38 @@ kubectl get pods,svc,hpa,pdb,ingress -n blinkut
 ```bash
 kubectl apply -f deploy/k8s/all-in-one.yaml
 ```
+
+---
+
+## Environment, Test Logins & Feature Status
+
+### Environment Configuration
+Copy [`.env.example`](.env.example) to `.env` if you want to override ports, secrets, TTLs, or optional scale adapters (`REDIS_URL`, `KAFKA_BROKERS`, `ELASTICSEARCH_URL`).
+
+### Test Logins
+- **Storefront demo login (`/`):** Click **Login** and enter any 10-digit mobile number (e.g. `9876543210`) — issues a signed token via `POST /api/auth/login`.
+- **Automated eval tokens:** `POST /api/eval/setup` with `{"store_id","product_id","stock","users":5}` returns `{ "users": [{ "id", "token" }] }`.
+- **Payment webhook test secret:** `whsec_aiopen_r2_test` (`X-Signature: t=<unix>,v1=<hex HMAC-SHA256(secret, "<t>.<raw body>")>`).
+
+### Feature Status
+| Feature | Status | Evidence |
+|---|---|---|
+| M1 Services, OpenAPI & Event Contracts | Done | `docs/openapi.yaml`, `docs/events.md` |
+| M2 Atomic Inventory & Zero Oversell | Done | `npm test` (50 concurrent → 10 OK, 40 `409`) |
+| M3 Checkout Saga, Idempotency & HMAC Webhook | Done | `npm test` |
+| M4 Outbox, Idempotent Consumers & Replay | Done | `POST /internal/replay-read-model` |
+| M5 Spike Protection & CQRS Cache | Done | Rate limit + `429 Retry-After` + TTL cache |
+| M6 Load Test Evidence | Done | `npm run loadtest` (`oversell_count: 0`) |
+| M7 Observability & Agentic RAG AI Ops | Done | `/metrics` + `POST /api/ai-ops/ask` |
+| G1 Chaos Test (`SIGKILL` mid-flow recovery) | Done | `npm run chaos` (`lag: 0`, 5/5 delivered) |
+| G2 Dead-Letter Queue & Replay Tool | Done | `tools/dlq-replay.js` + `/dashboard` |
+| Bonus 1 Nearest-Store Fulfilment | Done | `GET /api/stores/nearest` + `auto_fallback_nearest` |
+| Bonus 2 Sales-Velocity Restock Suggestions | Done | `GET /api/analytics/restock-suggestions` |
+| Bonus 3 Kubernetes & Helm Manifests | Done | `deploy/helm/blinkut/`, `deploy/k8s/all-in-one.yaml` |
+| Scale Adapters (Redis/Kafka/ES/LangGraph) | Ready | `src/adapters/`, `services/ai-agent/`, `docker-compose.scale.yml` |
+
+### AI Usage Log
+- Built and iterated with AI pair-programming assistance for scaffolding the 6-service architecture, writing integration/chaos/load tests, generating Kubernetes/Helm manifests, documenting HLD/LLD/API/event contracts, and wiring the Blinkut storefront UI, payment modal, and RAG AI Ops graph. All code, tests, and chaos recovery runs were executed and verified locally.
 
 ---
 
