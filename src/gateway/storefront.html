@@ -546,6 +546,99 @@
     .legal { font-size: 11px; color: var(--muted); }
     .legal a { color: var(--muted); }
 
+    /* Payment Modal (Blinkit/UPI style) */
+    .pay-modal {
+      background: #fff;
+      border-radius: 20px;
+      width: 100%;
+      max-width: 480px;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 22px 24px 24px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.3);
+      text-align: left;
+    }
+    .pay-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .pay-head h2 { margin: 0; font-size: 20px; font-weight: 800; }
+    .bill-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 13px;
+    }
+    .bill-row { display: flex; justify-content: space-between; margin: 4px 0; color: #374151; }
+    .bill-row.grand { font-weight: 800; color: #111827; font-size: 15px; border-top: 1px dashed #d1d5db; padding-top: 8px; margin-top: 8px; }
+    .pay-methods { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+    .pm-card {
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .pm-card.selected { border-color: var(--green); background: #f0fdf4; }
+    .pm-top { display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 14px; }
+    .pm-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .pm-body { margin-top: 10px; display: none; }
+    .pm-card.selected .pm-body { display: block; }
+    .upi-apps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+    .upi-app {
+      border: 1px solid #d1d5db;
+      background: #fff;
+      border-radius: 10px;
+      padding: 8px 4px;
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+    }
+    .upi-app.active { border-color: var(--green); background: #dcfce7; color: #166534; }
+    .pay-input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 9px;
+      font-size: 13px;
+      outline: none;
+      margin-bottom: 8px;
+      background: #fff;
+    }
+    .pay-input:focus { border-color: var(--green); }
+    .pay-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .pay-err { color: var(--red); font-size: 12px; margin-bottom: 8px; display: none; font-weight: 600; }
+    .pay-now-btn {
+      width: 100%;
+      background: var(--green);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .pay-now-btn:hover { background: var(--green-dark); }
+    .pay-now-btn:disabled { background: #9ca3af; cursor: not-allowed; }
+    .pay-status {
+      text-align: center;
+      padding: 20px 10px;
+      display: none;
+    }
+    .pay-status.show { display: block; }
+    .pay-check {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: #dcfce7;
+      color: var(--green);
+      font-size: 30px;
+      display: inline-grid;
+      place-items: center;
+      margin-bottom: 10px;
+    }
+
     /* Cart Drawer */
     .drawer {
       position: fixed;
@@ -741,8 +834,86 @@
       <div style="display:flex;justify-content:space-between;font-weight:800;margin-bottom:10px;">
         <span>Total</span><span id="cartTotal">₹0</span>
       </div>
-      <button class="checkout-btn" id="checkoutBtn" onclick="checkoutCart()" disabled>Checkout &amp; Pay →</button>
+      <button class="checkout-btn" id="checkoutBtn" onclick="openPaymentModal()" disabled>Checkout &amp; Pay →</button>
       <div class="order-box" id="orderBox"></div>
+    </div>
+  </div>
+
+  <!-- Payment Interface Modal (UPI / PhonePe / Paytm / GPay / Card / COD) -->
+  <div class="backdrop" id="payModal" onclick="if(event.target===this) closePaymentModal()">
+    <div class="pay-modal">
+      <div class="pay-head">
+        <h2>Select Payment Method</h2>
+        <button class="modal-back" style="position:static;font-size:20px" onclick="closePaymentModal()">✕</button>
+      </div>
+
+      <div id="payFormView">
+        <div class="bill-box">
+          <div class="bill-row"><span>Items total</span><span id="billItems">₹0</span></div>
+          <div class="bill-row"><span>Delivery charge</span><span style="color:#0c831f;font-weight:700">FREE</span></div>
+          <div class="bill-row"><span>Handling charge</span><span>₹4</span></div>
+          <div class="bill-row grand"><span>Grand Total</span><span id="billGrand">₹0</span></div>
+        </div>
+
+        <div class="pay-methods">
+          <div class="pm-card selected" id="pm-upi" onclick="selectPayMethod('upi')">
+            <div class="pm-top">
+              <span>Pay via UPI</span>
+              <span style="font-size:12px;color:#0c831f">Instant · Zero fee</span>
+            </div>
+            <div class="pm-sub">Google Pay, PhonePe, Paytm, BHIM or any UPI ID</div>
+            <div class="pm-body" onclick="event.stopPropagation()">
+              <div class="upi-apps">
+                <div class="upi-app active" onclick="pickUpiApp(this, 'PhonePe', '@ybl')">🟣 PhonePe</div>
+                <div class="upi-app" onclick="pickUpiApp(this, 'Paytm', '@paytm')">🔵 Paytm</div>
+                <div class="upi-app" onclick="pickUpiApp(this, 'Google Pay', '@okaxis')">🟢 GPay</div>
+                <div class="upi-app" onclick="pickUpiApp(this, 'BHIM UPI', '@upi')">🟠 BHIM</div>
+              </div>
+              <input class="pay-input" id="upiIdInput" placeholder="Enter UPI ID (e.g. kamran@ybl)" value="kamran@ybl" />
+            </div>
+          </div>
+
+          <div class="pm-card" id="pm-card" onclick="selectPayMethod('card')">
+            <div class="pm-top"><span>Credit / Debit Card</span><span>💳</span></div>
+            <div class="pm-sub">Visa, Mastercard, RuPay</div>
+            <div class="pm-body" onclick="event.stopPropagation()">
+              <input class="pay-input" id="cardNum" maxlength="19" placeholder="Card number (e.g. 4242 4242 4242 4242)" />
+              <div class="pay-grid-2">
+                <input class="pay-input" id="cardExp" maxlength="5" placeholder="MM/YY" />
+                <input class="pay-input" id="cardCvv" maxlength="4" type="password" placeholder="CVV" />
+              </div>
+            </div>
+          </div>
+
+          <div class="pm-card" id="pm-netbanking" onclick="selectPayMethod('netbanking')">
+            <div class="pm-top"><span>Net Banking / Wallet</span><span>🏦</span></div>
+            <div class="pm-sub">HDFC, ICICI, SBI, Paytm Wallet</div>
+            <div class="pm-body" onclick="event.stopPropagation()">
+              <select class="pay-input" id="bankSelect">
+                <option value="HDFC Bank">HDFC Bank</option>
+                <option value="ICICI Bank">ICICI Bank</option>
+                <option value="State Bank of India">State Bank of India</option>
+                <option value="Paytm Wallet">Paytm Wallet</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="pm-card" id="pm-cod" onclick="selectPayMethod('cod')">
+            <div class="pm-top"><span>Cash on Delivery</span><span>💵</span></div>
+            <div class="pm-sub">Pay cash or scan QR at your doorstep</div>
+          </div>
+        </div>
+
+        <div class="pay-err" id="payErr"></div>
+        <button class="pay-now-btn" id="payNowBtn" onclick="confirmAndPay()">Pay Securely →</button>
+      </div>
+
+      <div class="pay-status" id="payStatusView">
+        <div class="pay-check" id="payIcon">⏳</div>
+        <h3 id="payStatusTitle" style="margin:6px 0">Verifying payment...</h3>
+        <div id="payStatusDetail" style="font-size:13px;color:#6b7280;margin-bottom:16px">Waiting for signed HMAC-SHA256 webhook confirmation...</div>
+        <button class="pay-now-btn" id="payDoneBtn" style="display:none" onclick="closePaymentModal()">Done · Continue Shopping</button>
+      </div>
     </div>
   </div>
 
@@ -1034,11 +1205,76 @@
       document.getElementById('cartDrawer').classList.toggle('open', open);
     }
 
-    async function checkoutCart() {
-      const btn = document.getElementById('checkoutBtn');
-      const box = document.getElementById('orderBox');
-      btn.disabled = true;
-      btn.textContent = 'Processing Saga...';
+    let selectedPayMethod = 'upi';
+    let selectedUpiApp = 'PhonePe';
+
+    function openPaymentModal() {
+      if (cart.length === 0) return;
+      const itemsTotal = cart.reduce((s, i) => s + i.price, 0);
+      const grand = itemsTotal + 4;
+      document.getElementById('billItems').textContent = `₹${itemsTotal.toLocaleString('en-IN')}`;
+      document.getElementById('billGrand').textContent = `₹${grand.toLocaleString('en-IN')}`;
+      document.getElementById('payNowBtn').textContent = `Pay ₹${grand.toLocaleString('en-IN')} Securely →`;
+      document.getElementById('payErr').style.display = 'none';
+      document.getElementById('payFormView').style.display = 'block';
+      document.getElementById('payStatusView').classList.remove('show');
+      document.getElementById('payModal').classList.add('open');
+    }
+
+    function closePaymentModal() {
+      document.getElementById('payModal').classList.remove('open');
+    }
+
+    function selectPayMethod(method) {
+      selectedPayMethod = method;
+      ['upi', 'card', 'netbanking', 'cod'].forEach((m) => {
+        document.getElementById('pm-' + m).classList.toggle('selected', m === method);
+      });
+      document.getElementById('payErr').style.display = 'none';
+    }
+
+    function pickUpiApp(el, appName, handle) {
+      selectedUpiApp = appName;
+      document.querySelectorAll('.upi-app').forEach((b) => b.classList.remove('active'));
+      el.classList.add('active');
+      const input = document.getElementById('upiIdInput');
+      const base = (input.value.split('@')[0] || 'kamran').trim();
+      input.value = base + handle;
+    }
+
+    async function confirmAndPay() {
+      const errEl = document.getElementById('payErr');
+      errEl.style.display = 'none';
+
+      let paymentLabel = 'Cash on Delivery';
+      if (selectedPayMethod === 'upi') {
+        const upi = document.getElementById('upiIdInput').value.trim();
+        if (!upi || !upi.includes('@')) {
+          errEl.textContent = 'Please enter a valid UPI ID (e.g. name@ybl or name@paytm).';
+          errEl.style.display = 'block';
+          return;
+        }
+        paymentLabel = `${selectedUpiApp} (${upi})`;
+      } else if (selectedPayMethod === 'card') {
+        const num = document.getElementById('cardNum').value.replace(/\s+/g, '');
+        if (num.length < 12) {
+          errEl.textContent = 'Please enter a valid card number (demo: 4242 4242 4242 4242).';
+          errEl.style.display = 'block';
+          return;
+        }
+        paymentLabel = `Card ending ${num.slice(-4)}`;
+      } else if (selectedPayMethod === 'netbanking') {
+        paymentLabel = document.getElementById('bankSelect').value;
+      }
+
+      document.getElementById('payFormView').style.display = 'none';
+      const statusView = document.getElementById('payStatusView');
+      statusView.classList.add('show');
+      document.getElementById('payIcon').textContent = '⏳';
+      document.getElementById('payStatusTitle').textContent = `Processing via ${paymentLabel}...`;
+      document.getElementById('payStatusDetail').textContent = 'Running checkout saga & waiting for signed HMAC-SHA256 webhook confirmation...';
+      document.getElementById('payDoneBtn').style.display = 'none';
+
       const orders = [];
       for (const item of cart) {
         const co = await fetch('/api/checkout', {
@@ -1048,19 +1284,28 @@
             'Idempotency-Key': 'sf_' + item.reservation_id,
             ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
           },
-          body: JSON.stringify({ reservation_id: item.reservation_id }),
+          body: JSON.stringify({ reservation_id: item.reservation_id, payment_method: paymentLabel }),
         });
         const ord = await co.json();
         orders.push(ord.id);
       }
-      await new Promise(r => setTimeout(r, 500));
+
+      await new Promise(r => setTimeout(r, 650));
       const checks = await Promise.all(orders.map(id => fetch('/api/orders/' + id).then(r => r.json())));
-      box.innerHTML = '<strong>Orders Confirmed via Signed Webhook:</strong><br>' +
+
+      document.getElementById('payIcon').textContent = '✓';
+      document.getElementById('payStatusTitle').textContent = 'Payment Successful!';
+      document.getElementById('payStatusDetail').innerHTML =
+        `Paid via <strong>${paymentLabel}</strong><br><br>` +
+        checks.map(o => `<code>${o.id}</code> — <strong>${o.status}</strong> (${o.store_id})`).join('<br>');
+      document.getElementById('payDoneBtn').style.display = 'block';
+
+      const box = document.getElementById('orderBox');
+      box.innerHTML = `<strong>Confirmed (${paymentLabel}):</strong><br>` +
         checks.map(o => `${o.id}: <strong>${o.status}</strong> (${o.store_id})`).join('<br>');
       box.classList.add('show');
       cart = [];
       updateCartUI();
-      btn.textContent = 'Checkout & Pay →';
       loadProducts();
     }
 
