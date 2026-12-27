@@ -835,7 +835,6 @@
         <span>Total</span><span id="cartTotal">₹0</span>
       </div>
       <button class="checkout-btn" id="checkoutBtn" onclick="openPaymentModal()" disabled>Checkout &amp; Pay →</button>
-      <div class="order-box" id="orderBox"></div>
     </div>
   </div>
 
@@ -1299,11 +1298,6 @@
         `Paid via <strong>${paymentLabel}</strong><br><br>` +
         checks.map(o => `<code>${o.id}</code> — <strong>${o.status}</strong> (${o.store_id})`).join('<br>');
       document.getElementById('payDoneBtn').style.display = 'block';
-
-      const box = document.getElementById('orderBox');
-      box.innerHTML = `<strong>Confirmed (${paymentLabel}):</strong><br>` +
-        checks.map(o => `${o.id}: <strong>${o.status}</strong> (${o.store_id})`).join('<br>');
-      box.classList.add('show');
       cart = [];
       updateCartUI();
       loadProducts();
